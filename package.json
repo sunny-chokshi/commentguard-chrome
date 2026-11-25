@@ -1,0 +1,20 @@
+{
+  "name": "commentguard-chrome",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Chrome extension that flags security-assurance comments in GitHub pull requests and runs an on-device differential review with Gemini Nano via Firebase AI Logic hybrid inference.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/",
+    "package": "node scripts/build.mjs && node scripts/package.mjs"
+  },
+  "dependencies": {
+    "firebase": "^13.4.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "jsdom": "^31.0.1"
+  }
+}

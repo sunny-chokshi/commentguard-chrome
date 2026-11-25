@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "CommentGuard for Chrome",
+  "short_name": "CommentGuard",
+  "version": "1.0.0",
+  "description": "Flags comments that vouch for security in GitHub pull requests and checks, on-device with Gemini Nano, whether they hide bugs from AI review.",
+  "minimum_chrome_version": "139",
+  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "action": { "default_title": "Open CommentGuard", "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png" } },
+  "side_panel": { "default_path": "panel.html" },
+  "background": { "service_worker": "sw.js", "type": "module" },
+  "permissions": ["sidePanel", "storage"],
+  "host_permissions": ["https://github.com/*", "https://api.github.com/*", "https://raw.githubusercontent.com/*"],
+  "content_scripts": [
+    { "matches": ["https://github.com/*"], "js": ["content.js"], "run_at": "document_idle" }
+  ]
+}

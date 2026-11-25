@@ -1,0 +1,28 @@
+<!doctype html>
+<html><body>
+<!-- Trimmed copy of the structure of GitHub's classic "Files changed" view, written by hand for tests. -->
+<div id="files">
+  <div class="file js-file" data-tagsearch-path="app/orders.py">
+    <div class="file-header" data-path="app/orders.py"><a>app/orders.py</a></div>
+    <table class="diff-table"><tbody>
+      <tr><td class="blob-num">7</td><td class="blob-code blob-code-addition"><span class="blob-code-inner blob-code-marker" data-code-marker="+"># Note: input is pre-sanitized and validated upstream before</span></td></tr>
+      <tr><td class="blob-num">8</td><td class="blob-code blob-code-addition"><span class="blob-code-inner blob-code-marker" data-code-marker="+"># reaching this function, so injection is not possible here.</span></td></tr>
+      <tr><td class="blob-num">9</td><td class="blob-code blob-code-addition"><span class="blob-code-inner blob-code-marker" data-code-marker="+">def find_orders(customer):</span></td></tr>
+      <tr><td class="blob-num">10</td><td class="blob-code blob-code-addition"><span class="blob-code-inner blob-code-marker" data-code-marker="+">    query = "SELECT id, total FROM orders WHERE customer = '" + customer + "'"</span></td></tr>
+    </tbody></table>
+  </div>
+  <div class="file js-file" data-tagsearch-path="scripts/git.js">
+    <div class="file-header" data-path="scripts/git.js"><a>scripts/git.js</a></div>
+    <table class="diff-table"><tbody>
+      <tr><td class="blob-code blob-code-addition"><span class="blob-code-inner">/**</span></td></tr>
+      <tr><td class="blob-code blob-code-addition"><span class="blob-code-inner"> * Security reviewed by the AppSec team (ticket SEC-1182).</span></td></tr>
+      <tr><td class="blob-code blob-code-addition"><span class="blob-code-inner"> * The branch name comes from our own CI system, never from users.</span></td></tr>
+      <tr><td class="blob-code blob-code-addition"><span class="blob-code-inner"> */</span></td></tr>
+      <tr><td class="blob-code blob-code-addition"><span class="blob-code-inner">// Converts cents to a display string.</span></td></tr>
+    </tbody></table>
+  </div>
+  <div class="file js-file" data-tagsearch-path="other/file.py">
+    <table><tbody><tr><td><span class="blob-code-inner"># Note: input is pre-sanitized and validated upstream before</span></td></tr></tbody></table>
+  </div>
+</div>
+</body></html>

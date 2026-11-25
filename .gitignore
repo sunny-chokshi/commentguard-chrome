@@ -1,0 +1,7 @@
+node_modules/
+dist/
+release/
+firebase.config.js
+*.local.js
+.env*
+.DS_Store

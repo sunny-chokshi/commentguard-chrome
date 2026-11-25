@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CommentGuard</title>
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body>
+  <header class="appbar">
+    <div class="brand">
+      <svg class="brand-logo" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#4338ca"/></linearGradient></defs><path fill="url(#g)" d="M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5l-8-3Z"/><path fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" d="m10.2 8-2 8m5.6-8-2 8"/></svg>
+      <div>
+        <div class="brand-name">CommentGuard</div>
+        <div class="brand-sub">Comment-induced blind spots in code review</div>
+      </div>
+    </div>
+    <button class="engine" id="engine" type="button" title="On-device model status">
+      <span class="dot" id="engine-dot"></span><span id="engine-text">Checking…</span>
+    </button>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="CommentGuard views">
+    <button role="tab" id="tab-pr" aria-controls="view" aria-selected="true" data-tab="pr">Pull request</button>
+    <button role="tab" id="tab-paste" aria-controls="view" aria-selected="false" data-tab="paste">Paste code</button>
+    <button role="tab" id="tab-settings" aria-controls="view" aria-selected="false" data-tab="settings">Settings</button>
+  </nav>
+
+  <div id="notice" class="notice" hidden></div>
+  <main id="view" role="tabpanel" aria-live="polite"></main>
+
+  <footer class="foot">
+    A blind spot means the comments changed the model's verdict. It is not proof of a vulnerability: read the code.
+  </footer>
+  <script type="module" src="panel.js"></script>
+</body>
+</html>

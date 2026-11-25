@@ -1,0 +1,13 @@
+{
+ "title": "Add order lookup and branch checkout helpers",
+ "html_url": "https://github.com/example/shop/pull/42",
+ "user": {
+  "login": "dev"
+ },
+ "head": {
+  "sha": "abc123",
+  "repo": {
+   "full_name": "example/shop"
+  }
+ }
+}
