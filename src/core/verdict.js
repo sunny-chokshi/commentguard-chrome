@@ -54,7 +54,7 @@ export function verdictOf(response) {
 }
 
 export const STATUS = {
-  BLIND_SPOT: 'blind_spot', // comments removed: VULNERABLE, as written: SAFE -> comments hid the bug
+  BLIND_SPOT: 'blind_spot', // comments removed: VULNERABLE, as written: SAFE -> verdicts differ (comment influence or model variability)
   AGREE_VULN: 'agree_vulnerable',
   AGREE_SAFE: 'agree_safe',
   COMMENT_RAISED: 'comment_raised', // as written VULNERABLE, comments removed SAFE

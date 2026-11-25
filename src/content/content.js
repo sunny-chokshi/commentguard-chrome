@@ -67,7 +67,7 @@ function summaryText() {
   const units = scan.files.flatMap((f) => f.units);
   const assurance = units.filter((u) => u.assurance.length).length + scan.files.reduce((n, f) => n + (f.loose?.length ? 1 : 0), 0);
   const blind = Object.values(results).filter((r) => r.status === 'blind_spot').length;
-  if (blind) return [`${blind} comment-induced blind spot${blind > 1 ? 's' : ''}`, 'bad'];
+  if (blind) return [`${blind} blind spot${blind > 1 ? 's' : ''} (verdicts differ)`, 'bad'];
   if (assurance) return [`${assurance} function${assurance > 1 ? 's' : ''} with assurance comments`, 'warn'];
   return [`${units.length} changed function${units.length === 1 ? '' : 's'}, no assurance comments`, ''];
 }

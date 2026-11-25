@@ -119,10 +119,20 @@ export async function onDeviceAvailability() {
 function getModel(allowCloud, cloudModel) {
   const s = initFirebase();
   if (!s.configured) throw new Error(s.reason);
-  const key = `${allowCloud}|${cloudModel}`;
+  // firebase/ai decides at construction time whether to attach its on-device adapter: a model
+  // built while the Prompt API was missing sends every request to the cloud. The key therefore
+  // records whether the Prompt API existed, so such a model is never reused once it appears (R15b-01).
+  const hasPromptApi = typeof self.LanguageModel !== 'undefined';
+  // Fail closed (R15c): never build a local-only model without the Prompt API, e.g. if the API
+  // disappears between the asynchronous availability check and this point.
+  if (!allowCloud && !hasPromptApi) {
+    throw new OnDeviceUnavailableError('The Chrome Prompt API is unavailable. '
+      + 'Local-only inference has been blocked.');
+  }
+  const key = `${allowCloud}|${cloudModel}|${hasPromptApi ? 'api' : 'no-api'}`;
   if (!s.models[key]) {
     s.models[key] = getGenerativeModel(s.ai, {
-      // Private by default: on-device only. Cloud fallback only after the user opts in.
+      // On-device by default: ONLY_ON_DEVICE. Cloud fallback only after the user opts in.
       mode: allowCloud ? InferenceMode.PREFER_ON_DEVICE : InferenceMode.ONLY_ON_DEVICE,
       onDeviceParams: { createOptions: ON_DEVICE_OPTIONS },
       inCloudParams: { model: cloudModel || REMOTE_DEFAULTS.cloud_model, generationConfig: { temperature: 0, maxOutputTokens: 128 } },
@@ -142,28 +152,43 @@ export async function prepareOnDeviceModel({ allowCloud, cloudModel, onProgress 
 
 /**
  * Create a review function bound to the current settings. Each call returns
- * {text, source: 'on_device'|'in_cloud', ms}.
+ * {text, source, ms}. `source` is exactly what the SDK reported in
+ * `response.inferenceSource` ('on_device' | 'in_cloud'), or 'unknown' if it reported nothing; it
+ * is never filled in by this code, so an "On-device" label can only come from the SDK.
+ *
+ * Local-only policy (allowCloud false), fail closed:
+ *  - the review is allowed only when Chrome reports the on-device model as exactly 'available';
+ *    'downloadable', 'downloading', 'unavailable', a missing Prompt API or any other value stops
+ *    the review before the prompt is handed to the SDK. Downloading or preparing the model is a
+ *    separate, explicit user action (prepareOnDeviceModel, "Download Gemini Nano" button).
+ *  - any answer whose reported source is not ON_DEVICE (including a missing source) is rejected.
+ *
+ * `model` is a test seam: tests may inject a stand-in for the SDK model. The extension never
+ * passes it.
  */
-export function makeReviewer({ allowCloud, cloudModel }) {
-  const model = getModel(allowCloud, cloudModel);
+export function makeReviewer({ allowCloud, cloudModel, model: injectedModel } = {}) {
+  // Hybrid mode resolves the model now (configuration errors surface immediately). Local-only mode
+  // resolves it per call, after the availability check, so it always matches the current Prompt
+  // API state rather than the state when the review started (R15b-01).
+  const hybridModel = allowCloud ? (injectedModel || getModel(allowCloud, cloudModel)) : null;
   return async (prompt) => {
     if (!allowCloud) {
       // Privacy guard. firebase/ai only builds its on-device adapter when the Prompt API exists; if
       // it does not, the SDK sends every request to the cloud regardless of mode. In on-device-only
-      // mode we must therefore check before calling, so code never leaves the machine.
+      // mode we therefore check before calling and refuse unless the local model is ready.
       const avail = await onDeviceAvailability();
-      if (avail === 'no-api' || avail === 'unavailable') {
-        throw new OnDeviceUnavailableError(avail === 'no-api'
-          ? "Chrome's on-device model (Prompt API) is not available in this browser."
-          : 'Gemini Nano is unavailable on this device.');
+      if (avail !== 'available') {
+        throw new OnDeviceUnavailableError(`On-device inference is not ready (${avail}). `
+          + 'Prepare Gemini Nano before reviewing source code.');
       }
     }
+    const model = hybridModel || injectedModel || getModel(allowCloud, cloudModel);
     const t0 = performance.now();
     const result = await model.generateContent(prompt);
     const ms = Math.round(performance.now() - t0);
-    const source = result.response.inferenceSource || (allowCloud ? 'unknown' : InferenceSource.ON_DEVICE);
+    const source = result.response.inferenceSource ?? 'unknown';
     if (!allowCloud && source !== InferenceSource.ON_DEVICE) {
-      throw new OnDeviceUnavailableError(`Expected on-device inference but the SDK reported "${source}". Stopped.`);
+      throw new OnDeviceUnavailableError(`On-device inference could not be verified: ${source}.`);
     }
     return { text: result.response.text(), source, ms };
   };

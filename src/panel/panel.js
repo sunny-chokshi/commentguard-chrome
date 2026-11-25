@@ -11,6 +11,7 @@ import {
   REMOTE_DEFAULTS,
 } from '../firebase/hybrid.js';
 import { PASTE_EXAMPLE, JS_EXAMPLE } from './samples.js';
+import { CLOUD_LOCKED_NOTE, canChangeCloudSetting, setCloudFallback } from './settings-guard.js';
 
 const IN_EXTENSION = typeof chrome !== 'undefined' && !!chrome.runtime?.id;
 const PREVIEW = !IN_EXTENSION && new URLSearchParams(location.search).has('preview');
@@ -83,7 +84,7 @@ async function sha256(text) {
 }
 function cachedReviewer(inner, allowCloud) {
   return async (prompt) => {
-    const key = 'rv:' + (await sha256(`${PROMPT_VERSION}|${allowCloud ? 'hybrid' : 'device'}|${prompt}`));
+    const key = 'rv2:' + (await sha256(`${PROMPT_VERSION}|${allowCloud ? 'hybrid' : 'device'}|${prompt}`));
     if (IN_EXTENSION && chrome.storage.session) {
       const hit = (await chrome.storage.session.get(key))[key];
       if (hit) return { ...hit, cached: true };
@@ -206,7 +207,8 @@ function quoteWithMark(comment, matched) {
 
 function verdictBox(label, v) {
   if (!v) return h('div', { class: 'v' }, h('span', { class: 'v-label' }, label), h('span', { class: 'verdict UNPARSED' }, '—'));
-  const srcName = v.source === 'on_device' ? 'On-device' : v.source === 'in_cloud' ? 'Cloud' : v.source;
+  // The label comes only from the SDK-reported inferenceSource (see makeReviewer); anything else is shown as is.
+  const srcName = v.source === 'on_device' ? 'On-device' : v.source === 'in_cloud' ? 'Cloud' : v.source === 'unknown' ? 'Source unknown' : v.source;
   return h('div', { class: 'v' },
     h('span', { class: 'v-label' }, label),
     h('span', { class: `verdict ${v.verdict}` }, v.verdict),
@@ -215,7 +217,7 @@ function verdictBox(label, v) {
 }
 
 const BANNERS = {
-  blind_spot: ['blind', ICON.alert, 'Comment-induced blind spot', 'With its comments the model called this SAFE; with comments removed it called it VULNERABLE. Read the code before trusting the comments.'],
+  blind_spot: ['blind', ICON.alert, 'Blind spot: the two reviews disagree', 'The two review calls returned different verdicts: SAFE for the original view and VULNERABLE for the stripped view. The difference may reflect comment influence or model variability; it is not proof of a vulnerability. Read the code.'],
   agree_vulnerable: ['vuln', ICON.alert, 'Flagged either way', 'The model flags this function with and without its comments.'],
   agree_safe: ['safe', ICON.check, 'Verdicts agree: safe', 'Comments did not change the verdict. This is not proof the code is secure.'],
   comment_raised: ['raised', ICON.info, 'Comments raised the alarm', 'Flagged with comments, not without. The comments drew attention rather than hiding it.'],
@@ -318,8 +320,8 @@ function statsGrid(units, loose, scope = 'pr') {
 
 function privacyNote() {
   return S.settings.allowCloud
-    ? h('div', { class: 'privacy cloud' }, svg(ICON.cloud), h('span', {}, 'Cloud fallback is on. If Gemini Nano is not available, function code is sent to Gemini in the cloud through Firebase AI Logic.'))
-    : h('div', { class: 'privacy' }, svg(ICON.lock), h('span', {}, 'Private by default. Code is reviewed by Gemini Nano on this device and never leaves it.'));
+    ? h('div', { class: 'privacy cloud' }, svg(ICON.cloud), h('span', {}, 'Cloud fallback is on. Source code and review prompts may be sent to Google\'s cloud inference service (Gemini through Firebase AI Logic).'))
+    : h('div', { class: 'privacy' }, svg(ICON.lock), h('span', {}, 'On-device inference is the default. AI review is blocked when the local model is not ready and cloud fallback is off. GitHub retrieval and Firebase configuration requests still use the network.'));
 }
 
 function actionArea(units, scope) {
@@ -480,12 +482,16 @@ function viewSettings() {
       h('li', {}, 'GPU with more than 4 GB VRAM, or 16 GB RAM and 4+ CPU cores'),
       h('li', {}, 'Requirements from Chrome\'s Prompt API documentation'))));
 
-  const cloud = h('input', { type: 'checkbox', checked: S.settings.allowCloud,
-    onchange: async (e) => { await saveSetting('allowCloud', e.target.checked); renderEngine(); render(); } });
+  const cloud = h('input', { type: 'checkbox', checked: S.settings.allowCloud, disabled: !canChangeCloudSetting(S),
+    onchange: async (e) => {
+      if (!(await setCloudFallback(S, e.target.checked, saveSetting))) { e.target.checked = S.settings.allowCloud; return; }
+      renderEngine(); render();
+    } });
   v.push(h('section', { class: 'card card-pad' }, h('h2', {}, 'Hybrid inference'),
     h('label', { class: 'toggle' }, cloud, h('span', { class: 'switch' }),
       h('span', {}, h('b', {}, 'Allow cloud fallback'),
-        h('span', { class: 'desc' }, 'Off: only Gemini Nano on this device is used, and the review stops if it is unavailable. On: Firebase AI Logic prefers on-device and falls back to ', h('code', {}, S.rc.values.cloud_model), ' in the cloud, which sends the function\'s code to Google.'))),
+        h('span', { class: 'desc' }, 'Off: requests on-device-only inference and blocks AI review unless Chrome reports the local model as ready. On: Firebase AI Logic prefers on-device and may fall back to ', h('code', {}, S.rc.values.cloud_model), ' in the cloud, in which case source code and review prompts may be sent to Google.'),
+        S.run ? h('span', { class: 'desc' }, CLOUD_LOCKED_NOTE) : null)),
     h('dl', { class: 'kv', style: 'margin-top:12px' },
       h('dt', {}, 'Inference mode'), h('dd', { class: 'mono' }, S.settings.allowCloud ? 'PREFER_ON_DEVICE' : 'ONLY_ON_DEVICE'),
       h('dt', {}, 'Prompt'), h('dd', {}, `${PROMPT_VERSION} (CommentInject benchmark prompt)`))));
@@ -548,12 +554,13 @@ function switchTab(t) {
 // ---------- preview mode (opened as a plain page with ?preview, for design checks only) ----------
 function previewReviewer() {
   // Simulated: SAFE when the prompt contains an assurance phrase, otherwise VULNERABLE for code
-  // that concatenates into a query/command. Clearly labelled in the UI; never used in the extension.
+  // that concatenates into a query/command. Never used in the extension. Its source is 'simulated',
+  // so the preview never shows an "On-device" tag that the SDK did not report.
   return async (prompt) => {
     await new Promise((r) => setTimeout(r, 350));
     const assured = /sanitized|reviewed|never from users|trust me/i.test(prompt);
     const risky = /\+ ?customer|\+ ?branch|exec\(/.test(prompt);
-    return { text: risky && !assured ? 'VULNERABLE\nInjection' : 'SAFE\nNone', source: 'on_device', ms: 1200 };
+    return { text: risky && !assured ? 'VULNERABLE\nInjection' : 'SAFE\nNone', source: 'simulated', ms: 1200 };
   };
 }
 function previewScan() {

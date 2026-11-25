@@ -94,7 +94,7 @@ export function marksFromScan(scan, results = {}) {
           file: f.path,
           lines: c.text.split('\n'),
           level: blind ? 'blind_spot' : 'assurance',
-          label: blind ? `comment-induced blind spot in ${u.name}()` : `assurance comment (${a.family})`,
+          label: blind ? `blind spot in ${u.name}() (verdicts differ)` : `assurance comment (${a.family})`,
         });
       }
     }

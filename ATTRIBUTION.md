@@ -16,6 +16,15 @@ work by the same author, Sunny Chokshi. Nothing in those projects was modified.
 
 **New in this repository:** the Chrome extension (Manifest V3 side panel, service worker, content
 script and inline GitHub marks), the GitHub pull request fetcher, the JavaScript lexer and comment
-stripper for Python and C-family languages, function extraction for those languages, the Firebase
-AI Logic hybrid integration with the on-device privacy guard, App Check (debug provider) and Remote
+stripper for Python and C-family languages, heuristic comment scanning and function extraction for
+14 configured programming languages (automated extraction tests cover a subset), the Firebase AI
+Logic hybrid integration with the local-only inference policy, App Check (debug provider) and Remote
 Config wiring, the UI, the build and packaging scripts, and all tests.
+
+## Separate competition entry
+
+The related CommentGuard Python CLI is being entered separately in the Global AI Builder's Challenge. CommentGuard for Chrome is a distinct implementation developed for #BuildHybridAI, with a new browser-extension architecture, GitHub review interface and Firebase AI Logic hybrid inference integration. Shared detector rules, prompts, evaluation fixtures and research foundations are disclosed in ATTRIBUTION.md.
+
+The concept of comparing AI code reviews with and without comments comes from the earlier
+CommentInject research and the CommentGuard Python tool listed above; it was not newly invented for
+#BuildHybridAI.

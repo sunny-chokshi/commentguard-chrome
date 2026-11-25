@@ -31,7 +31,7 @@ export async function reviewUnit(unit, reviewFn, { maxChars = 6000 } = {}) {
 
 /**
  * Review a list of units in order. `only` limits review to units with comments (default) since a
- * unit without comments cannot show a comment-induced difference.
+ * unit without comments cannot show a difference between the two views.
  */
 export async function reviewAll(units, reviewFn, { onProgress = () => {}, signal = null, onlyWithComments = true, maxChars } = {}) {
   const todo = units.filter((u) => !onlyWithComments || u.hasComments);
