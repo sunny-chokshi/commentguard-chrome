@@ -140,10 +140,12 @@ From Chrome's Prompt API and Firebase's hybrid inference documentation:
 Public builds of CommentGuard for Chrome contain **no App Check debug token**.
 
 **Quick path (release zip, on-device only).** Download `commentguard-chrome-1.0.0.zip` from the
-repository's Releases page, unzip it, and load the folder with **Load unpacked**. The zip carries
-the author's Firebase web config (public by design) and no token. If Gemini Nano is ready in your
-Chrome, on-device review works without any Firebase setup; otherwise the panel blocks the AI review
-and says why, and static checks still work. Cloud fallback in this build is rejected by App Check,
+repository's Releases page, unzip it, and load the folder with **Load unpacked**. The zip includes
+the author's Firebase web configuration (public by design) and no App Check token, and is intended
+to support on-device review without additional Firebase setup when Gemini Nano is available.
+On-device inference was demonstrated on the development installation; the release package was
+separately clean-installed with Gemini Nano disabled, where the panel blocked the AI review and
+explained why (static checks still work). Cloud fallback in this build is rejected by App Check,
 because only registered debug tokens are accepted.
 
 **Full path (your own Firebase project, on-device and cloud):**
@@ -210,6 +212,7 @@ npm test     # node:test, 57 tests, no network, no real model
   reference labels. This is an evaluation of the Python tool with `qwen3.5:4b`, not of Gemini Nano
   or of this extension. If the model misses a bug even without comments, there is nothing to
   catch.
+* Mid-session model availability changes and settings locking during an active review were covered by automated tests but have not been independently validated through live browser testing.
 * **Gemini Nano results are unmeasured.** No accuracy, false-alarm or latency numbers exist for this
   extension with Gemini Nano. The test suite uses a fake `LanguageModel`. The real model was run by
   hand on one Mac on the demo pull request and the paste samples (single runs, Nov 26, 2026); those
