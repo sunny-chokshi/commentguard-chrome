@@ -135,3 +135,17 @@ test('inline marks on React-style markup with +/- prefixes', async () => {
   assert.equal(applyMarks(doc, marksFromScan(scan)), 1);
   assert.equal(doc.querySelector('[data-commentguard]').textContent, '+# Note: input is pre-sanitized and validated upstream before');
 });
+
+test('inline marks on the 2026 "/changes" markup (path only in table aria-label)', async () => {
+  const scan = await scanPullRequest({ owner: 'example', repo: 'shop', number: 42 }, { fetchImpl: mockFetch() });
+  const doc = new JSDOM(fx('github_pr_changes_2026.html')).window.document;
+  assert.deepEqual([...fileContainers(doc).keys()], ['app/orders.py', 'other/file.py']);
+  assert.equal(applyMarks(doc, marksFromScan(scan)), 2);
+  const marked = [...doc.querySelectorAll('[data-commentguard]')];
+  // one mark per line (the outer cell, not the nested inner div), only in the right file
+  assert.deepEqual(marked.map((e) => [e.tagName, e.getAttribute('data-line-number')]), [['TD', '7'], ['TD', '8']]);
+  assert.equal(doc.querySelector('[aria-label="Diff for: other/file.py"] [data-commentguard]'), null);
+  // a crafted aria-label without the exact prefix is not treated as a file container
+  const t = doc.createElement('table'); t.setAttribute('aria-label', 'Something else: app/orders.py'); doc.body.append(t);
+  assert.deepEqual([...fileContainers(doc).keys()], ['app/orders.py', 'other/file.py']);
+});

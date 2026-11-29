@@ -5,16 +5,21 @@
 const LINE_SELECTORS = [
   'td.blob-code-inner', '.blob-code-inner', // classic diff view
   '[class*="diff-text-inner"]', 'td[class*="diff-text-cell"]', '[data-testid="diff-line-text"]', // newer React view
+  'td[data-diff-cell="text"]', '[class*="diffTextInner"]', // "/changes" view (observed 2026-11-26)
 ];
 
-const FILE_SELECTORS = ['[data-tagsearch-path]', '[data-path]', '[data-file-path]', 'copilot-diff-entry', '.file'];
+const FILE_SELECTORS = ['[data-tagsearch-path]', '[data-path]', '[data-file-path]', 'copilot-diff-entry', '.file',
+  'table[aria-label^="Diff for: "]']; // "/changes" view: the file path is only in the table's aria-label
+const ARIA_PREFIX = 'Diff for: ';
 
 const norm = (s) => (s || '').replace(/\s+/g, ' ').trim();
 
 function filePathOf(container) {
   return container.getAttribute('data-tagsearch-path') || container.getAttribute('data-path') ||
     container.getAttribute('data-file-path') || container.querySelector('[data-path]')?.getAttribute('data-path') ||
-    container.querySelector('[data-tagsearch-path]')?.getAttribute('data-tagsearch-path') || null;
+    container.querySelector('[data-tagsearch-path]')?.getAttribute('data-tagsearch-path') ||
+    (container.getAttribute('aria-label')?.startsWith(ARIA_PREFIX) ? container.getAttribute('aria-label').slice(ARIA_PREFIX.length).trim() : null) ||
+    null;
 }
 
 /** Map of file path -> container element, for the files visible on the page. */
