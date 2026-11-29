@@ -170,9 +170,11 @@ marks; no AI review).
 
 ## Supported languages
 
-Heuristic comment scanning and function extraction for 14 configured programming languages, with
-automated extraction tests covering a subset: Python, JavaScript, TypeScript, Java, Kotlin, Scala,
-Go, Rust, Swift, C, C++, C#, PHP and Dart. Python uses indentation-based function extraction and treats docstrings as comments. The others
+Heuristic comment scanning and function extraction for 14 configured programming languages:
+Python, JavaScript, TypeScript, Java, Kotlin, Scala, Go, Rust, Swift, C, C++, C#, PHP and Dart.
+Automated comment-stripping and function-extraction tests cover six of them (Python, JavaScript,
+TypeScript, Java, Go and Rust); rule-detection tests also run on PHP comments. Kotlin, Scala,
+Swift, C, C++, C# and Dart are configured but have no language-specific tests. Python uses indentation-based function extraction and treats docstrings as comments. The others
 use a C-family lexer (`//`, `/* */`, strings, template literals, JS regex literals, char literals)
 and brace matching.
 
