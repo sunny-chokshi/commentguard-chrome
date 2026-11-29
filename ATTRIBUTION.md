@@ -23,7 +23,7 @@ Config wiring, the UI, the build and packaging scripts, and all tests.
 
 ## Separate competition entry
 
-The related CommentGuard Python CLI is being entered separately in the Global AI Builder's Challenge. CommentGuard for Chrome is a distinct implementation developed for #BuildHybridAI, with a new browser-extension architecture, GitHub review interface and Firebase AI Logic hybrid inference integration. Shared detector rules, prompts, evaluation fixtures and research foundations are disclosed in ATTRIBUTION.md.
+The related CommentGuard Python CLI was entered separately in the Global AI Builder's Challenge. CommentGuard for Chrome is a distinct implementation developed for #BuildHybridAI, with a new browser-extension architecture, GitHub review interface and Firebase AI Logic hybrid inference integration. Shared detector rules, prompts, evaluation fixtures and research foundations are disclosed in ATTRIBUTION.md.
 
 The concept of comparing AI code reviews with and without comments comes from the earlier
 CommentInject research and the CommentGuard Python tool listed above; it was not newly invented for
