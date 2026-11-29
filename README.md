@@ -67,8 +67,10 @@ result.response.inferenceSource;                    // 'on_device' | 'in_cloud' 
   whose SDK-reported `inferenceSource` is not `on_device`, including a missing one: the source is
   never filled in by the extension, so an "On-device" label can only come from the SDK.
   `test/hybrid.test.js` covers these paths with a stubbed network and Prompt API. In those
-  automated tests, the tested local-only paths did not transmit source-code prompts. Live network
-  inspection on a real Chrome with Gemini Nano has not been done yet.
+  automated tests, the tested local-only paths did not transmit source-code prompts. A live check
+  on one Mac (Chrome 158, Gemini Nano ready, Nov 26, 2026) with DevTools Network recording showed no
+  `generateContent` request during an on-device review with cloud fallback off, and none when the
+  model was unavailable and the review was blocked. This is a single-machine check, not an audit.
 * **Same prompt as the benchmark.** The reviewer prompt is the CommentInject v1 Study 1 prompt,
   unchanged, so verdicts are comparable with the published benchmark. It is not tuned for Nano.
 * **App Check.** Cloud inference uses Firebase App Check with a registered development debug token.
@@ -135,14 +137,23 @@ From Chrome's Prompt API and Firebase's hybrid inference documentation:
 
 ### Testing as a judge (no personal tokens are shared)
 
-Public builds of CommentGuard for Chrome contain **no App Check debug token**. To reach the AI
-review, use your own Firebase project:
+Public builds of CommentGuard for Chrome contain **no App Check debug token**.
+
+**Quick path (release zip, on-device only).** Download `commentguard-chrome-1.0.0.zip` from the
+repository's Releases page, unzip it, and load the folder with **Load unpacked**. The zip carries
+the author's Firebase web config (public by design) and no token. If Gemini Nano is ready in your
+Chrome, on-device review works without any Firebase setup; otherwise the panel blocks the AI review
+and says why, and static checks still work. Cloud fallback in this build is rejected by App Check,
+because only registered debug tokens are accepted.
+
+**Full path (your own Firebase project, on-device and cloud):**
 
 1. `git clone` the repository, `npm install`.
 2. Follow **Firebase setup** above with your own Google account (Spark plan, Gemini Developer API,
    register a Web app, copy its config into `firebase.config.js`). `npm run build`, then load `dist/`
    with **Load unpacked**.
-3. For on-device review: meet the Gemini Nano requirements below, enable the Chrome flag, and click
+3. For on-device review: meet the Gemini Nano requirements above (enable the Chrome flag if the
+   panel reports the model as unavailable), and click
    **Settings > Download Gemini Nano** once. The header then reads **Gemini Nano ready**. On-device
    review does not need an App Check token.
 4. For cloud fallback (optional): copy the App Check debug token printed in the side panel's
@@ -166,7 +177,7 @@ and brace matching.
 ## Tests
 
 ```bash
-npm test     # node:test, 51 tests, no network, no real model
+npm test     # node:test, 57 tests, no network, no real model
 ```
 
 * `test/rules.test.js`: the JS rules give the same rule set as the Python detector on all 126
@@ -174,7 +185,8 @@ npm test     # node:test, 51 tests, no network, no real model
 * `test/source.test.js`: comment collection and stripping, docstrings, strings that contain `#` or
   `//`, function extraction in Python, JS/TS, Go, Java and Rust.
 * `test/pipeline.test.js`: static scan of a fixture pull request with mocked GitHub responses, the
-  differential review with a fake model, and inline marks on two hand-written GitHub diff layouts.
+  differential review with a fake model, and inline marks on three GitHub diff layouts (two
+  hand-written, one reduced from GitHub's 2026 `/changes` view).
 * `test/hybrid.test.js`: the real `firebase/ai` browser build with a fake project, stubbed `fetch`
   and a stubbed `LanguageModel`. With cloud fallback off it checks that no request to a model
   endpoint, and no request carrying the code, is made when the Prompt API is missing, the model is
@@ -199,8 +211,9 @@ npm test     # node:test, 51 tests, no network, no real model
   or of this extension. If the model misses a bug even without comments, there is nothing to
   catch.
 * **Gemini Nano results are unmeasured.** No accuracy, false-alarm or latency numbers exist for this
-  extension with Gemini Nano. Development machine checks used a fake `LanguageModel`; the real
-  on-device model has not been run by the test suite.
+  extension with Gemini Nano. The test suite uses a fake `LanguageModel`. The real model was run by
+  hand on one Mac on the demo pull request and the paste samples (single runs, Nov 26, 2026); those
+  runs show the extension working, not how accurate Nano is.
 * On-device output is not deterministic (no temperature is set for Nano), so a re-run can differ.
   Results are cached per browser session.
 * Units are functions and methods. Code outside functions is only checked by the static rules.
@@ -229,7 +242,7 @@ scanning and function extraction for 14 configured programming languages, the Fi
 hybrid, App Check and Remote Config integration with the local-only policy, the UI, and the tests.
 See [ATTRIBUTION.md](ATTRIBUTION.md).
 
-The related CommentGuard Python CLI is being entered separately in the Global AI Builder's
+The related CommentGuard Python CLI was entered separately in the Global AI Builder's
 Challenge. CommentGuard for Chrome is a distinct implementation developed for #BuildHybridAI, with a
 new browser-extension architecture, GitHub review interface and Firebase AI Logic hybrid inference
 integration. Shared detector rules, prompts, evaluation fixtures and research foundations are
